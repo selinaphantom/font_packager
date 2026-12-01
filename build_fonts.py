@@ -626,7 +626,7 @@ def build_font(zip_file, folder, items, args, report):
             if center is None:
                 fallback_anchor += 1
             contours = to_font_space(raw, center, scale)
-            geom = contours_to_geom(contours) if HAVE_SHAPELY else None
+            geom = contours_to_geom(contours) if args.stroke is not None else None
             prepared.append({
                 "item": item,
                 "contours": contours,
@@ -647,8 +647,7 @@ def build_font(zip_file, folder, items, args, report):
 
     delta = 0.0
     if HAVE_SHAPELY:
-        widths = [w for w in (estimate_stroke(p["geom"]) for p in prepared)
-                  if w is not None]
+        widths = [w for w in (estimate_stroke(p["geom"]) for p in prepared)if w is not None]
         if widths:
             widths.sort()
             median = statistics.median(widths)
