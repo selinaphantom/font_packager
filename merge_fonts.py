@@ -58,10 +58,10 @@ def get_unicode_glyphs(font):
     return result
 
 
-def merge_fonts(input_dir, output_dir, output_name, recursive):
+def merge_fonts(input_dir, output_dir, output_name, recursive,family,fontname):
 
     os.makedirs(output_dir, exist_ok=True)
-
+    
     output_ttf = os.path.join(output_dir, output_name)
     output_csv = os.path.join(output_dir, "error.csv")
 
@@ -144,6 +144,11 @@ def merge_fonts(input_dir, output_dir, output_name, recursive):
 
             finally:
                 source.close()
+        
+        # 設定最終字型名稱
+        merged.familyname = family
+        merged.fontname = fontname
+        merged.fullname = family
 
         # 輸出 TTF
         print("\n正在輸出 TTF...")
@@ -215,6 +220,18 @@ def main():
         action="store_true",
         help="搜尋所有子資料夾"
     )
+    parser.add_argument(
+        "--family",
+        required=True,
+        help="字型家族名稱 (Family Name)"
+
+    )
+
+    parser.add_argument(
+        "--fontname",
+        required=True,
+        help="字型內部名稱 (Font Name)"
+    )
 
     args = parser.parse_args()
 
@@ -228,7 +245,9 @@ def main():
         input_dir=os.path.abspath(args.input),
         output_dir=os.path.abspath(args.output),
         output_name=args.name,
-        recursive=args.recursive
+        recursive=args.recursive,
+        family=args.family,
+        fontname=args.fontname
     )
 
 
