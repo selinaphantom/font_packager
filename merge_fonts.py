@@ -1,10 +1,26 @@
-
 import os
 import csv
 import argparse
 import fontforge
+import unicodedata
+
+def align_glyph_center(glyph, em_size, ascent_ratio=0.8, descent_ratio=0.2):
 
 
+    xmin, ymin, xmax, ymax = glyph.boundingBox()
+
+    if (xmin, ymin, xmax, ymax) == (0, 0, 0, 0):
+        return
+
+    center_y = (em_size * ascent_ratio - em_size * descent_ratio) / 2
+
+    glyph_center_x = (xmin + xmax) / 2
+    glyph_center_y = (ymin + ymax) / 2
+
+    dx = -glyph_center_x
+    dy = center_y - glyph_center_y
+
+    glyph.transform((1, 0, 0, 1, dx, dy))
 
 def find_ttf_files(folder, recursive, output_ttf):
 
@@ -57,6 +73,21 @@ def get_unicode_glyphs(font):
 
     return result
 
+def align_glyph_center_and_spacing(glyph):
+    PAD = 50
+    xmin, ymin, xmax, ymax = glyph.boundingBox()
+
+    if (xmin, ymin, xmax, ymax) == (0, 0, 0, 0):
+        return
+
+    ink_width = xmax - xmin
+    new_width = int(round(ink_width + PAD * 2))
+
+    dx = new_width / 2 - (xmin + xmax) / 2
+
+    glyph.transform((1, 0, 0, 1, dx, 0))
+
+    glyph.width = new_width
 
 def merge_fonts(input_dir, output_dir, output_name, recursive,family,fontname):
 
@@ -84,6 +115,10 @@ def merge_fonts(input_dir, output_dir, output_name, recursive,family,fontname):
     print(f"TTF 數量：{len(font_files)}")
 
     merged = fontforge.open(font_files[0])
+
+    for glyph in merged.glyphs():
+        if glyph.unicode >= 0:
+            align_glyph_center_and_spacing(glyph)
 
     unicode_owner = {}
     conflict_records = []
@@ -128,6 +163,17 @@ def merge_fonts(input_dir, output_dir, output_name, recursive,family,fontname):
 
                     else:
                         added += 1
+
+                    glyph = source[glyphs[code]]
+
+                    align_glyph_center_and_spacing(glyph)
+
+                    source.selection.select(("unicode",), code)
+                    source.copy()
+
+                    merged.createChar(code)
+                    merged.selection.select(("unicode",), code)
+                    merged.paste()
 
                     source.selection.select(("unicode",), code)
                     source.copy()
@@ -235,6 +281,7 @@ def main():
 
     args = parser.parse_args()
 
+        
     if not os.path.isdir(args.input):
         parser.error(f"輸入資料夾不存在：{args.input}")
 
@@ -247,7 +294,7 @@ def main():
         output_name=args.name,
         recursive=args.recursive,
         family=args.family,
-        fontname=args.fontname
+        fontname=args.fontname,
     )
 
 
